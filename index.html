@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Git Command Quest — Interactive Git Trainer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0b0f19',
+            cardbg: '#111827',
+            panelbg: '#0f1623',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1623;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Shake animation for wrong answers */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Pop-in animation for workspace elements */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.84) translateY(8px); }
+      70% { transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Slide-up animation for diff preview */
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateY(14px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.42s ease-out forwards;
+    }
+
+    /* Dashed flow animation for remote link */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .animate-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.8s linear infinite;
+    }
+
+    /* Packet travel pulse */
+    @keyframes packetPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .animate-packet {
+      animation: packetPulse 0.85s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Navigation & Progress Header -->
+  <header class="sticky top-0 z-30 bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="6" cy="6" r="2.5"></circle>
+              <circle cx="6" cy="18" r="2.5"></circle>
+              <circle cx="18" cy="12" r="2.5"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 8.5v7M8.5 6.5c3.5 0 4.5 5.5 7 5.5"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">Git Command Quest</h1>
+            <p class="text-xs text-slate-400">Interactive Visual Git Trainer</p>
+          </div>
+        </div>
+
+        <!-- Step Counter & Header Restart Button -->
+        <div class="flex items-center gap-3">
+          <span id="stepCounterBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-cyan-300 border border-slate-700">
+            Step 1 of 10
+          </span>
+          <button id="restartTopBtn" type="button" title="Restart Course" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            <span>Restart</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Step Indicators -->
+      <div class="mt-3.5">
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="progressBarFill" class="h-full bg-gradient-to-r from-amber-400 via-cyan-400 to-emerald-400 transition-all duration-500 ease-out rounded-full" style="width: 10%;"></div>
+        </div>
+        <div id="stepDots" class="mt-2.5 flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+          <!-- Dynamically populated step pills -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Split Layout on Desktop, Stacked on Mobile -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT PANEL: Lesson Card -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <!-- Step Category Tag & Hint Button -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span id="lessonTag" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+            Step 1 • Setup
+          </span>
+          <button id="hintBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+            </svg>
+            Hint
+          </button>
+        </div>
+
+        <!-- Step Title -->
+        <h2 id="lessonTitle" class="text-xl sm:text-2xl font-bold text-white tracking-tight mb-2.5">
+          Create Project Folder
+        </h2>
+
+        <!-- Explanation -->
+        <div id="lessonExplanation" class="text-sm text-slate-300 leading-relaxed space-y-2.5 mb-5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Example Command Box -->
+        <div class="mb-5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Example Command</div>
+          <div class="bg-[#0b0f19] border border-slate-800 rounded-xl px-4 py-3 font-mono text-sm text-cyan-300 flex items-center gap-2 overflow-x-auto">
+            <span class="text-slate-500 select-none">$</span>
+            <code id="lessonExample" class="whitespace-nowrap">mkdir my-app</code>
+          </div>
+        </div>
+
+        <!-- Challenge Question Box -->
+        <div class="bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-4">
+          <div class="flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            Your Challenge
+          </div>
+          <p id="lessonQuestion" class="text-sm sm:text-base font-medium text-white leading-snug">
+            Create a project folder.
+          </p>
+        </div>
+
+        <!-- Dynamic Feedback / Hint Area -->
+        <div id="feedbackBox" class="hidden mt-4 rounded-xl p-3.5 text-sm border transition-all">
+          <div class="flex items-start gap-2.5">
+            <span id="feedbackIcon" class="mt-0.5 shrink-0"></span>
+            <div class="flex-1 space-y-2">
+              <p id="feedbackMessage" class="font-medium leading-snug"></p>
+              <div id="templateHintBox" class="hidden font-mono text-xs bg-[#0b0f19] border border-slate-700/80 rounded-lg px-3 py-2 text-amber-300"></div>
+              <button id="revealAnswerBtn" type="button" class="hidden mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+                Reveal Answer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Legend Card -->
+      <div class="bg-[#111827]/70 border border-slate-800/80 rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Git Zones Legend</div>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]"></span>
+            <span>Working Dir (Unstaged)</span>
+          </div>
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]"></span>
+            <span>Staging Area (Staged)</span>
+          </div>
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.6)]"></span>
+            <span>Local Repo (Commits)</span>
+          </div>
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></span>
+            <span>Remote Repo (Origin)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Live Animated Git Visual Workspace + Interactive Terminal -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- 4-Zone Visual Workspace -->
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Live Git Visual Workspace</h3>
+          </div>
+          <span id="workspaceStatusText" class="text-xs font-mono text-slate-400">Waiting for command...</span>
+        </div>
+
+        <!-- 2x2 Visual Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+
+          <!-- Zone 1: Working Directory (Unstaged) - AMBER -->
+          <div id="zoneWorking" class="rounded-xl bg-[#0f1623] border border-amber-500/30 p-3.5 min-h-[145px] flex flex-col transition-all duration-300">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                Working Directory
+              </span>
+              <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Unstaged</span>
+            </div>
+            <div id="workingContent" class="flex-1 flex flex-col justify-center gap-2 text-xs text-slate-500">
+              <span class="italic text-center">No project folder yet</span>
+            </div>
+          </div>
+
+          <!-- Zone 2: Staging Area (Staged) - CYAN -->
+          <div id="zoneStaging" class="rounded-xl bg-[#0f1623] border border-cyan-500/30 p-3.5 min-h-[145px] flex flex-col transition-all duration-300">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                Staging Area
+              </span>
+              <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Staged</span>
+            </div>
+            <div id="stagingContent" class="flex-1 flex flex-col justify-center gap-2 text-xs text-slate-500">
+              <span class="italic text-center">Staging area is empty</span>
+            </div>
+          </div>
+
+          <!-- Zone 3: Local Repository - PURPLE -->
+          <div id="zoneLocal" class="rounded-xl bg-[#0f1623] border border-purple-500/30 p-3.5 min-h-[155px] flex flex-col transition-all duration-300">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold text-purple-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path>
+                </svg>
+                Local Repository
+              </span>
+              <span id="gitInitBadge" class="hidden text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">.git</span>
+            </div>
+            <div id="localContent" class="flex-1 flex flex-col justify-center gap-2 text-xs text-slate-500">
+              <span class="italic text-center">Git not initialized</span>
+            </div>
+          </div>
+
+          <!-- Zone 4: Remote Repo (Origin) - EMERALD -->
+          <div id="zoneRemote" class="rounded-xl bg-[#0f1623] border border-emerald-500/30 p-3.5 min-h-[155px] flex flex-col transition-all duration-300 relative">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                </svg>
+                Remote Repo (Origin)
+              </span>
+              <span id="remoteLinkBadge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Connected</span>
+            </div>
+            <div id="remoteContent" class="flex-1 flex flex-col justify-center gap-2 text-xs text-slate-500">
+              <span class="italic text-center">No remote linked</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Animated Remote Connection Bar (visible from Step 6+) -->
+        <div id="remoteConnectionBar" class="hidden mt-3 px-3 py-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex items-center justify-between gap-3 animate-pop">
+          <span id="connLocalLabel" class="text-[11px] font-mono text-purple-300 shrink-0">Local (feature-ui)</span>
+          <div class="flex-1 h-4 flex items-center">
+            <svg class="w-full h-3" preserveAspectRatio="none">
+              <line x1="0" y1="6" x2="100%" y2="6" stroke="#10b981" stroke-width="2" class="animate-dash" />
+            </svg>
+          </div>
+          <span id="connRemoteLabel" class="text-[11px] font-mono text-emerald-300 shrink-0">origin/feature-ui</span>
+        </div>
+
+        <!-- Step 10 Diff Preview Panel -->
+        <div id="diffPreviewPanel" class="hidden mt-3.5 rounded-xl bg-[#0b0f19] border border-slate-700 overflow-hidden animate-slide-up">
+          <div class="px-3.5 py-2 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between text-xs font-mono">
+            <span class="text-amber-300 font-semibold">diff --git a/index.html b/index.html</span>
+            <span class="text-slate-400">Unstaged changes</span>
+          </div>
+          <div class="p-3 font-mono text-xs space-y-1 overflow-x-auto">
+            <div class="text-slate-500">@@ -1,4 +1,4 @@</div>
+            <div class="text-slate-300">&nbsp;&nbsp;&lt;header&gt;</div>
+            <div class="bg-red-500/15 text-red-300 px-2 py-0.5 rounded">- &nbsp;&nbsp;&lt;h1&gt;Welcome to My App&lt;/h1&gt;</div>
+            <div class="bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded">+ &nbsp;&nbsp;&lt;h1&gt;Welcome to Git Command Quest!&lt;/h1&gt;</div>
+            <div class="text-slate-300">&nbsp;&nbsp;&lt;/header&gt;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Terminal Card -->
+      <div id="terminalContainer" class="bg-[#0d1320] border border-slate-800 rounded-2xl shadow-xl overflow-hidden transition-colors duration-200">
+        <!-- Terminal Title Bar -->
+        <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+            <span class="ml-2 text-xs font-mono text-slate-400">git-bash — interactive terminal</span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">Press Enter to run</span>
+        </div>
+
+        <!-- Terminal Output History -->
+        <div id="terminalHistory" class="p-4 h-48 overflow-y-auto font-mono text-xs space-y-2.5 bg-[#090d16]">
+          <div class="text-slate-400">Welcome to Git Command Quest! Type your first command below to begin.</div>
+        </div>
+
+        <!-- Command Input Form -->
+        <form id="terminalForm" autocomplete="off" class="px-4 py-3 bg-[#0f1623] border-t border-slate-800 flex items-center gap-2.5">
+          <span id="terminalPrompt" class="font-mono text-xs sm:text-sm font-semibold text-cyan-400 shrink-0 select-none">~$</span>
+          <input
+            id="commandInput"
+            type="text"
+            placeholder="Type your Git command here..."
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            class="flex-1 bg-transparent text-white font-mono text-xs sm:text-sm focus:outline-none placeholder:text-slate-600"
+          />
+          <button
+            id="runCommandBtn"
+            type="submit"
+            class="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            Run
+          </button>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Completion Modal (Single Clean Instance) -->
+  <div id="completionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+    <div class="relative z-10 bg-[#111827] border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl animate-pop">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+          <svg class="w-9 h-9 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">You Completed All 10 Steps!</h2>
+        <p class="text-sm sm:text-base text-slate-300 mt-1.5">You mastered the essential daily Git workflow from folder creation to pulling updates and inspecting diffs.</p>
+      </div>
+
+      <!-- Cheat Sheet Summary -->
+      <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-4 mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Your 10-Command Git Cheat Sheet</h3>
+          <button id="copyCheatSheetBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer">
+            Copy Cheat Sheet
+          </button>
+        </div>
+        <div class="space-y-2 font-mono text-xs">
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-amber-300">mkdir my-app</span>
+            <span class="text-slate-400 font-sans">Create project folder</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-purple-300">git init</span>
+            <span class="text-slate-400 font-sans">Initialize Git repository</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-purple-300">git switch -c feature-ui</span>
+            <span class="text-slate-400 font-sans">Create &amp; switch to new branch</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-cyan-300">git add index.html</span>
+            <span class="text-slate-400 font-sans">Stage unstaged file</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-purple-300">git commit -m "add homepage"</span>
+            <span class="text-slate-400 font-sans">Save staged snapshot to local repo</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-emerald-300">git remote add origin &lt;url&gt;</span>
+            <span class="text-slate-400 font-sans">Link remote repository</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-emerald-300">git push -u origin feature-ui</span>
+            <span class="text-slate-400 font-sans">Push branch to remote</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-emerald-300">git pull origin feature-ui</span>
+            <span class="text-slate-400 font-sans">Fetch &amp; merge teammates' updates</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 border-b border-slate-800/80">
+            <span class="text-slate-200">git log --oneline</span>
+            <span class="text-slate-400 font-sans">Check commit history</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5">
+            <span class="text-amber-300">git diff index.html</span>
+            <span class="text-slate-400 font-sans">Inspect unstaged file changes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="restartModalBtn" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/20 cursor-pointer">
+          Restart Course
+        </button>
+        <button id="closeModalBtn" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition cursor-pointer">
+          Inspect Workspace
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GIT COMMAND QUEST — APPLICATION STATE & STEP DEFINITIONS
+    // =========================================================================
+
+    const DEFAULT_STATE = {
+      folderName: 'my-app',
+      branchName: 'feature-ui',
+      remoteUrl: 'https://github.com/user/my-app.git',
+      userCommitMessage: 'add homepage'
+    };
+
+    const state = {
+      currentStep: 0, // 0-indexed (0 to 9)
+      highestUnlockedStep: 0,
+      completedSteps: new Set(),
+      failedAttempts: 0,
+      folderName: DEFAULT_STATE.folderName,
+      branchName: DEFAULT_STATE.branchName,
+      remoteUrl: DEFAULT_STATE.remoteUrl,
+      userCommitMessage: DEFAULT_STATE.userCommitMessage,
+      isTransitioning: false,
+      completed: false
+    };
+
+    // Active timer references so Restart cleanly cancels any in-flight transitions
+    let transitionTimerId = null;
+    let modalTimerId = null;
+    let confettiAnimId = null;
+    let confettiPieces = [];
+
+    const steps = [
+      {
+        id: 1,
+        tag: 'Step 1 • Setup',
+        tagColor: 'amber',
+        title: 'Create Project Folder',
+        explanation: `
+          <p>Before initializing Git, you need a dedicated directory on your computer to hold your project files.</p>
+          <p>The <code class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-xs">mkdir</code> (make directory) command creates a new folder inside your current working directory.</p>
+        `,
+        example: 'mkdir my-app',
+        question: 'Create a project folder (e.g., <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">mkdir my-app</code>).',
+        templateHint: 'mkdir <folder-name>',
+        exactAnswer: 'mkdir my-app',
+        gentleHint: 'Use the mkdir command followed by any folder name (no spaces).',
+        validate(cmd) {
+          // Allow "mkdir my-app" or "mkdir my-app && cd my-app"
+          const match = cmd.match(/^mkdir\s+([a-zA-Z0-9._-]+)(?:\s*&&\s*cd\s+[a-zA-Z0-9._-]+)?$/);
+          if (match) {
+            state.folderName = match[1];
+            return { ok: true };
+          }
+          if (!cmd.startsWith('mkdir')) return { ok: false, msg: 'Start with the "mkdir" command to create a folder.' };
+          return { ok: false, msg: 'Provide a valid folder name after mkdir (e.g., mkdir my-app).' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `Created directory "${state.folderName}/" and moved into it.`, 'success');
+          updatePrompt(`~/${state.folderName} $`);
+          setWorkspaceStatus(`Folder ${state.folderName}/ created`);
+          document.getElementById('workingContent').innerHTML = `
+            <div class="animate-pop flex items-center gap-2.5 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200">
+              <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+              </svg>
+              <div>
+                <div class="font-mono font-semibold text-xs">${escapeHtml(state.folderName)}/</div>
+                <div class="text-[10px] text-amber-300/80">Empty project folder</div>
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 2,
+        tag: 'Step 2 • Initialization',
+        tagColor: 'purple',
+        title: 'Initialize Git',
+        explanation: `
+          <p>Running <code class="px-1.5 py-0.5 rounded bg-slate-800 text-purple-300 font-mono text-xs">git init</code> turns your regular folder into a Git repository by creating a hidden <code class="font-mono text-purple-300">.git</code> directory.</p>
+          <p>This enables version tracking and sets up your default <code class="font-mono text-purple-300">main</code> branch.</p>
+        `,
+        example: 'git init',
+        question: 'Initialize Git in this folder.',
+        templateHint: 'git init',
+        exactAnswer: 'git init',
+        gentleHint: 'Type "git init" to initialize the repository.',
+        validate(cmd) {
+          if (cmd === 'git init') return { ok: true };
+          if (!cmd.startsWith('git')) return { ok: false, msg: 'Git commands always start with "git". Did you misspell it?' };
+          return { ok: false, msg: 'To initialize a repository, use "git init".' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `Initialized empty Git repository in ~/${state.folderName}/.git/`, 'success');
+          updatePrompt(`~/${state.folderName} (main) $`);
+          setWorkspaceStatus('Git initialized on main branch');
+          const gitBadge = document.getElementById('gitInitBadge');
+          gitBadge.classList.remove('hidden');
+          gitBadge.classList.add('animate-pop');
+          document.getElementById('localContent').innerHTML = `
+            <div class="animate-pop space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-purple-400 ring-4 ring-purple-500/20"></span>
+                <span class="font-mono text-xs font-semibold text-purple-200">main</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">HEAD</span>
+              </div>
+              <div class="text-[11px] text-slate-400 pl-5">Ready for commits</div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 3,
+        tag: 'Step 3 • Branching',
+        tagColor: 'purple',
+        title: 'Create & Switch Branch',
+        explanation: `
+          <p>Branches let you build new features safely without touching the stable <code class="font-mono text-purple-300">main</code> branch.</p>
+          <p>You can create and switch to a new branch in one command using <code class="font-mono text-cyan-300">git switch -c &lt;name&gt;</code> or the classic <code class="font-mono text-cyan-300">git checkout -b &lt;name&gt;</code>.</p>
+        `,
+        example: 'git switch -c feature-ui   # or: git checkout -b feature-ui',
+        question: 'Create and switch to a new branch (e.g., <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">feature-ui</code>).',
+        templateHint: 'git switch -c <branch-name>   OR   git checkout -b <branch-name>',
+        exactAnswer: 'git switch -c feature-ui',
+        gentleHint: 'Use "git switch -c feature-ui" or "git checkout -b feature-ui".',
+        validate(cmd) {
+          const match = cmd.match(/^git (?:switch -c|checkout -b)\s+([a-zA-Z0-9._/-]+)$/);
+          if (match) {
+            state.branchName = match[1];
+            return { ok: true };
+          }
+          if (!cmd.startsWith('git')) return { ok: false, msg: 'Remember to start with "git".' };
+          if (cmd.includes('checkout') && !cmd.includes('-b')) return { ok: false, msg: 'You forgot the "-b" flag! Use "git checkout -b <branch-name>".' };
+          if (cmd.includes('switch') && !cmd.includes('-c')) return { ok: false, msg: 'You forgot the "-c" flag! Use "git switch -c <branch-name>".' };
+          return { ok: false, msg: 'Use "git switch -c feature-ui" or "git checkout -b feature-ui".' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `Switched to a new branch '${state.branchName}'`, 'success');
+          updatePrompt(`~/${state.folderName} (${state.branchName}) $`);
+          setWorkspaceStatus(`Switched to new branch: ${state.branchName}`);
+          document.getElementById('localContent').innerHTML = `
+            <div class="animate-pop space-y-2.5">
+              <div class="flex items-center gap-2 opacity-60">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                <span class="font-mono text-xs text-slate-300">main</span>
+              </div>
+              <div class="flex items-center gap-2 pl-4 border-l-2 border-purple-500/50 ml-1">
+                <span class="w-3 h-3 rounded-full bg-purple-400 ring-4 ring-purple-500/25"></span>
+                <span class="font-mono text-xs font-bold text-purple-200">${escapeHtml(state.branchName)}</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/25 text-purple-200 border border-purple-400/30">HEAD</span>
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 4,
+        tag: 'Step 4 • Staging vs Unstaged',
+        tagColor: 'cyan',
+        title: 'Stage a File (Unstaged → Staged)',
+        explanation: `
+          <p><strong class="text-amber-300">Unstaged (Working Directory):</strong> Files you created or edited, but Git has <em>not</em> prepared them for the next commit yet.</p>
+          <p><strong class="text-cyan-300">Staged (Staging Area):</strong> A holding zone where you place specific changes using <code class="font-mono text-cyan-300">git add</code> so they are ready to be committed.</p>
+        `,
+        example: 'git add index.html   # or: git add .',
+        question: 'Stage <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">index.html</code> to move it from Unstaged to the Staging Area.',
+        templateHint: 'git add index.html   OR   git add .',
+        exactAnswer: 'git add index.html',
+        gentleHint: 'Use "git add index.html" (or "git add .") to stage the file.',
+        onEnter() {
+          document.getElementById('workingContent').innerHTML = `
+            <div id="unstagedFileCard" class="animate-pop flex items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span class="font-mono text-xs font-semibold text-amber-200">index.html</span>
+              </div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 animate-pulse">Modified / Unstaged</span>
+            </div>
+          `;
+        },
+        validate(cmd) {
+          if (cmd === 'git add index.html' || cmd === 'git add .') return { ok: true };
+          if (!cmd.startsWith('git')) return { ok: false, msg: 'Start with "git".' };
+          if (!cmd.includes('add')) return { ok: false, msg: 'Use the "add" subcommand to stage files: git add index.html' };
+          return { ok: false, msg: 'Specify "index.html" or "." after "git add".' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, 'Staged index.html (moved from Working Directory → Staging Area)', 'success');
+          setWorkspaceStatus('index.html is now Staged');
+          document.getElementById('workingContent').innerHTML = `
+            <div class="text-xs text-slate-400 text-center italic">Working directory clean (changes staged)</div>
+          `;
+          document.getElementById('stagingContent').innerHTML = `
+            <div class="animate-pop flex items-center justify-between gap-2 p-2.5 rounded-lg bg-cyan-500/15 border border-cyan-400/50">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span class="font-mono text-xs font-semibold text-cyan-200">index.html</span>
+              </div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-200">Staged</span>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 5,
+        tag: 'Step 5 • Committing',
+        tagColor: 'purple',
+        title: 'Commit Staged Changes',
+        explanation: `
+          <p>Staging only prepares your files. Running <code class="font-mono text-purple-300">git commit -m "message"</code> permanently saves a snapshot of everything in the Staging Area into your Local Repository.</p>
+          <p>Always include a clear, descriptive message inside quotes using the <code class="font-mono text-purple-300">-m</code> flag.</p>
+        `,
+        example: 'git commit -m "add homepage"',
+        question: 'Commit your staged <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">index.html</code> with a commit message (e.g., <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">"add homepage"</code>).',
+        templateHint: 'git commit -m "<your message>"',
+        exactAnswer: 'git commit -m "add homepage"',
+        gentleHint: 'Use "git commit -m" followed by your message in double or single quotes.',
+        validate(cmd) {
+          const match = cmd.match(/^git commit -m\s+(?:"([^"]+)"|'([^']+)')$/);
+          if (match) {
+            state.userCommitMessage = (match[1] || match[2]).trim();
+            return { ok: true };
+          }
+          if (!cmd.startsWith('git commit')) return { ok: false, msg: 'Start with "git commit".' };
+          if (!cmd.includes('-m')) return { ok: false, msg: 'Include the "-m" flag followed by a quoted message.' };
+          return { ok: false, msg: 'Wrap your commit message in quotes, e.g.: git commit -m "add homepage"' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `[${state.branchName} a1b2c3d] ${state.userCommitMessage}\n 1 file changed, 12 insertions(+)`, 'success');
+          setWorkspaceStatus(`Snapshot committed to ${state.branchName}`);
+          document.getElementById('stagingContent').innerHTML = `
+            <div class="text-xs text-slate-500 text-center italic">Staging area is empty</div>
+          `;
+          document.getElementById('localContent').innerHTML = `
+            <div class="animate-pop space-y-2.5">
+              <div class="flex items-center gap-2 opacity-50">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                <span class="font-mono text-xs text-slate-300">main</span>
+              </div>
+              <div class="pl-4 border-l-2 border-purple-500/50 ml-1 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full bg-purple-400 ring-4 ring-purple-500/25"></span>
+                  <span class="font-mono text-xs font-bold text-purple-200">${escapeHtml(state.branchName)}</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/25 text-purple-200">a1b2c3d</span>
+                </div>
+                <div class="text-[11px] font-mono text-purple-300/90 bg-purple-500/10 border border-purple-500/20 rounded px-2 py-1 truncate">
+                  "${escapeHtml(state.userCommitMessage)}"
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 6,
+        tag: 'Step 6 • Remote Link',
+        tagColor: 'emerald',
+        title: 'Link Remote Repository',
+        explanation: `
+          <p>To share your code on GitHub, GitLab, or Bitbucket, you link your local repository to a remote URL—conventionally named <code class="font-mono text-emerald-300">origin</code>.</p>
+        `,
+        example: 'git remote add origin https://github.com/user/my-app.git',
+        question: 'Add remote <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">origin</code> with a repository URL (e.g., <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs break-all">https://github.com/user/my-app.git</code>).',
+        templateHint: 'git remote add origin <repository-url>',
+        exactAnswer: 'git remote add origin https://github.com/user/my-app.git',
+        gentleHint: 'Use "git remote add origin" followed by any Git repository URL.',
+        validate(cmd) {
+          const match = cmd.match(/^git remote add origin\s+(\S+)$/);
+          if (match) {
+            state.remoteUrl = match[1];
+            return { ok: true };
+          }
+          if (!cmd.startsWith('git remote add')) return { ok: false, msg: 'Start with "git remote add origin <url>".' };
+          if (!cmd.includes('origin')) return { ok: false, msg: 'Name the remote "origin".' };
+          return { ok: false, msg: 'Provide a remote URL after "git remote add origin".' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `Linked remote "origin" → ${state.remoteUrl}`, 'success');
+          setWorkspaceStatus('Connected to remote origin');
+          document.getElementById('connLocalLabel').textContent = `Local (${state.branchName})`;
+          document.getElementById('connRemoteLabel').textContent = `origin/${state.branchName}`;
+          const linkBadge = document.getElementById('remoteLinkBadge');
+          linkBadge.classList.remove('hidden');
+          linkBadge.classList.add('animate-pop');
+          document.getElementById('remoteConnectionBar').classList.remove('hidden');
+          document.getElementById('remoteContent').innerHTML = `
+            <div class="animate-pop space-y-1.5 text-center">
+              <div class="font-mono text-xs font-semibold text-emerald-300">origin</div>
+              <div class="text-[10px] font-mono text-slate-400 break-all px-2">${escapeHtml(state.remoteUrl)}</div>
+              <div class="text-[11px] text-slate-500 italic">Waiting for first push...</div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 7,
+        tag: 'Step 7 • Uploading',
+        tagColor: 'emerald',
+        title: 'Push Code to Branch',
+        explanation: `
+          <p><code class="font-mono text-emerald-300">git push</code> uploads your local commits to the remote repository.</p>
+          <p>Using <code class="font-mono text-emerald-300">-u</code> (set-upstream) remembers the branch link so future pushes only need <code class="font-mono text-slate-200">git push</code>.</p>
+        `,
+        example: 'git push -u origin feature-ui',
+        question: 'Push your current branch to <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">origin</code>.',
+        templateHint: 'git push -u origin <branch>   OR   git push',
+        get exactAnswer() { return `git push -u origin ${state.branchName}`; },
+        get gentleHint() { return `Use "git push -u origin ${state.branchName}", "git push origin ${state.branchName}", or "git push".`; },
+        validate(cmd) {
+          if (
+            cmd === `git push -u origin ${state.branchName}` ||
+            cmd === `git push origin ${state.branchName}` ||
+            cmd === 'git push'
+          ) return { ok: true };
+          if (!cmd.startsWith('git push')) return { ok: false, msg: 'Start with "git push".' };
+          return { ok: false, msg: `Use: git push -u origin ${state.branchName}` };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `To ${state.remoteUrl}\n * [new branch]      ${state.branchName} -> ${state.branchName}`, 'success');
+          setWorkspaceStatus(`Pushed commit a1b2c3d to origin/${state.branchName}`);
+          document.getElementById('remoteContent').innerHTML = `
+            <div class="animate-pop animate-packet space-y-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-emerald-300">origin/${escapeHtml(state.branchName)}</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200">a1b2c3d</span>
+              </div>
+              <div class="text-[11px] font-mono text-emerald-200/80 truncate">"${escapeHtml(state.userCommitMessage)}"</div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 8,
+        tag: 'Step 8 • Syncing Updates',
+        tagColor: 'emerald',
+        title: 'Pull Latest Changes',
+        explanation: `
+          <p><code class="font-mono text-emerald-300">git pull</code> downloads (fetches) new commits made by your teammates on the remote repository and merges them into your local branch and working directory.</p>
+          <p>Look at the Remote Repo zone: a teammate just pushed <code class="font-mono text-cyan-300">style.css</code>!</p>
+        `,
+        example: 'git pull origin main   # or simply: git pull',
+        question: 'Pull your teammate\'s incoming commit from the remote repository.',
+        templateHint: 'git pull   OR   git pull origin <branch>',
+        exactAnswer: 'git pull',
+        gentleHint: 'Use "git pull" or "git pull origin <branch>" to fetch and merge the update.',
+        onEnter() {
+          setWorkspaceStatus('Incoming teammate commit detected in Remote!');
+          document.getElementById('remoteContent').innerHTML = `
+            <div class="space-y-2">
+              <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] font-semibold text-emerald-300">origin/${escapeHtml(state.branchName)}</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200">a1b2c3d</span>
+                </div>
+              </div>
+              <div class="animate-pop p-2 rounded-lg bg-cyan-500/15 border border-cyan-400/50 animate-pulse">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] font-bold text-cyan-200">teammate: style.css</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/30 text-cyan-100">f4e5d6c</span>
+                </div>
+                <div class="text-[10px] text-cyan-300 mt-0.5">Incoming commit waiting to be pulled</div>
+              </div>
+            </div>
+          `;
+        },
+        validate(cmd) {
+          if (
+            cmd === 'git pull' ||
+            cmd === 'git pull origin main' ||
+            cmd === `git pull origin ${state.branchName}`
+          ) return { ok: true };
+          if (!cmd.startsWith('git')) return { ok: false, msg: 'Start with "git".' };
+          if (!cmd.includes('pull')) return { ok: false, msg: 'Use "git pull" to download and merge remote changes.' };
+          return { ok: false, msg: `Use "git pull" or "git pull origin ${state.branchName}".` };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, `From ${state.remoteUrl}\n   a1b2c3d..f4e5d6c  ${state.branchName} -> origin/${state.branchName}\nFast-forward\n style.css | 24 ++++++++++++++++++++++++\n 1 file changed, 24 insertions(+)`, 'success');
+          setWorkspaceStatus('Pulled teammate commit f4e5d6c into Local & Working Dir');
+          document.getElementById('remoteContent').innerHTML = `
+            <div class="animate-pop space-y-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-emerald-300">origin/${escapeHtml(state.branchName)}</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200">f4e5d6c</span>
+              </div>
+              <div class="text-[11px] font-mono text-emerald-200/80 truncate">"teammate: style.css" (Synced)</div>
+            </div>
+          `;
+          document.getElementById('localContent').innerHTML = `
+            <div class="animate-pop space-y-2">
+              <div class="pl-3 border-l-2 border-purple-500/50 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] font-bold text-cyan-200">f4e5d6c</span>
+                  <span class="text-[10px] font-mono text-purple-200 truncate">teammate: style.css</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 opacity-75">
+                  <span class="font-mono text-[11px] text-purple-300">a1b2c3d</span>
+                  <span class="text-[10px] font-mono text-slate-300 truncate">${escapeHtml(state.userCommitMessage)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+          document.getElementById('workingContent').innerHTML = `
+            <div class="animate-pop flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span class="font-mono text-xs font-semibold text-emerald-200">style.css</span>
+              </div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200">Pulled &amp; Clean</span>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 9,
+        tag: 'Step 9 • History',
+        tagColor: 'purple',
+        title: 'Check Commit Logs',
+        explanation: `
+          <p>Use <code class="font-mono text-purple-300">git log</code> to inspect your repository's commit history, including commit hashes, authors, and messages.</p>
+          <p>Adding <code class="font-mono text-cyan-300">--oneline</code> gives a clean, compact one-line summary per commit.</p>
+        `,
+        example: 'git log --oneline',
+        question: 'View the commit history using <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">git log</code> or <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">git log --oneline</code>.',
+        templateHint: 'git log --oneline   OR   git log',
+        exactAnswer: 'git log --oneline',
+        gentleHint: 'Type "git log" or "git log --oneline".',
+        validate(cmd) {
+          if (cmd === 'git log' || cmd === 'git log --oneline') return { ok: true };
+          if (!cmd.startsWith('git')) return { ok: false, msg: 'Start with "git".' };
+          return { ok: false, msg: 'Use "git log" or "git log --oneline" to view history.' };
+        },
+        onSuccess(cmd) {
+          const logOutput = cmd.includes('--oneline')
+            ? `f4e5d6c (HEAD -> ${state.branchName}, origin/${state.branchName}) teammate: style.css\na1b2c3d ${state.userCommitMessage}`
+            : `commit f4e5d6c8a7b6c5d4e3f2 (HEAD -> ${state.branchName}, origin/${state.branchName})\nAuthor: Teammate <team@example.com>\nDate:   Just now\n\n    teammate: style.css\n\ncommit a1b2c3d9f8e7d6c5b4a3\nAuthor: Developer <dev@example.com>\nDate:   2 mins ago\n\n    ${state.userCommitMessage}`;
+          appendTerminalOutput(cmd, logOutput, 'info');
+          setWorkspaceStatus('Displayed commit history timeline');
+        }
+      },
+      {
+        id: 10,
+        tag: 'Step 10 • Inspecting Changes',
+        tagColor: 'amber',
+        title: 'Inspect File Changes with Diff',
+        explanation: `
+          <p>After editing a file, <code class="font-mono text-amber-300">git diff</code> shows line-by-line what was removed (<span class="text-red-400">red</span>) and added (<span class="text-emerald-400">green</span>) in your <strong>unstaged</strong> Working Directory.</p>
+          <p><em>Tip:</em> To see changes that are already staged, use <code class="font-mono text-cyan-300">git diff --staged</code>.</p>
+        `,
+        example: 'git diff app.js',
+        question: 'Check the unstaged changes in <code class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono text-xs">index.html</code>.',
+        templateHint: 'git diff index.html   OR   git diff',
+        exactAnswer: 'git diff index.html',
+        gentleHint: 'Use "git diff index.html" (or simply "git diff").',
+        onEnter() {
+          document.getElementById('workingContent').innerHTML = `
+            <div class="animate-pop flex items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+                <span class="font-mono text-xs font-semibold text-amber-200">index.html</span>
+              </div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 animate-pulse">Edited / Unstaged</span>
+            </div>
+          `;
+        },
+        validate(cmd) {
+          if (cmd === 'git diff index.html' || cmd === 'git diff') return { ok: true };
+          if (!cmd.startsWith('git')) return { ok: false, msg: 'Start with "git".' };
+          if (!cmd.includes('diff')) return { ok: false, msg: 'Use "git diff" to inspect file changes.' };
+          return { ok: false, msg: 'Use "git diff index.html" or "git diff".' };
+        },
+        onSuccess(cmd) {
+          appendTerminalOutput(cmd, 'Showing unstaged diff for index.html (-1 line, +1 line)', 'success');
+          setWorkspaceStatus('Diff preview loaded — Quest Complete!');
+          document.getElementById('diffPreviewPanel').classList.remove('hidden');
+        }
+      }
+    ];
+
+    // =========================================================================
+    // DOM ELEMENTS
+    // =========================================================================
+    const stepCounterBadge = document.getElementById('stepCounterBadge');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const stepDots = document.getElementById('stepDots');
+    const lessonTag = document.getElementById('lessonTag');
+    const lessonTitle = document.getElementById('lessonTitle');
+    const lessonExplanation = document.getElementById('lessonExplanation');
+    const lessonExample = document.getElementById('lessonExample');
+    const lessonQuestion = document.getElementById('lessonQuestion');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackMessage = document.getElementById('feedbackMessage');
+    const templateHintBox = document.getElementById('templateHintBox');
+    const revealAnswerBtn = document.getElementById('revealAnswerBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const terminalContainer = document.getElementById('terminalContainer');
+    const terminalHistory = document.getElementById('terminalHistory');
+    const terminalPrompt = document.getElementById('terminalPrompt');
+    const terminalForm = document.getElementById('terminalForm');
+    const commandInput = document.getElementById('commandInput');
+    const runCommandBtn = document.getElementById('runCommandBtn');
+    const workspaceStatusText = document.getElementById('workspaceStatusText');
+    const completionModal = document.getElementById('completionModal');
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function updatePrompt(text) {
+      terminalPrompt.textContent = text;
+    }
+
+    function setWorkspaceStatus(text) {
+      workspaceStatusText.textContent = text;
+    }
+
+    function appendTerminalOutput(cmd, output, type = 'info') {
+      const entry = document.createElement('div');
+      entry.className = 'space-y-1';
+      const colorClass = type === 'success' ? 'text-emerald-400' : type === 'error' ? 'text-red-400' : 'text-cyan-300';
+      entry.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="text-slate-500 select-none">${escapeHtml(terminalPrompt.textContent)}</span>
+          <span class="text-white">${escapeHtml(cmd)}</span>
+        </div>
+        ${output ? `<pre class="${colorClass} whitespace-pre-wrap pl-3 border-l-2 border-slate-700 text-xs">${escapeHtml(output)}</pre>` : ''}
+      `;
+      terminalHistory.appendChild(entry);
+      terminalHistory.scrollTop = terminalHistory.scrollHeight;
+    }
+
+    function hideFeedback() {
+      feedbackBox.classList.add('hidden');
+      templateHintBox.classList.add('hidden');
+      revealAnswerBtn.classList.add('hidden');
+    }
+
+    function showFeedback(type, message, showTemplate = false, showReveal = false) {
+      feedbackBox.classList.remove(
+        'hidden',
+        'bg-red-500/10', 'border-red-500/30', 'text-red-200',
+        'bg-amber-500/10', 'border-amber-500/30', 'text-amber-200',
+        'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200'
+      );
+
+      if (type === 'error') {
+        feedbackBox.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-200');
+        feedbackIcon.innerHTML = `<svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+      } else if (type === 'hint') {
+        feedbackBox.classList.add('bg-amber-500/10', 'border-amber-500/30', 'text-amber-200');
+        feedbackIcon.innerHTML = `<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+      } else {
+        feedbackBox.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200');
+        feedbackIcon.innerHTML = `<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+      }
+
+      feedbackMessage.textContent = message;
+
+      const step = steps[state.currentStep];
+      if (showTemplate) {
+        templateHintBox.textContent = `Template: ${step.templateHint}`;
+        templateHintBox.classList.remove('hidden');
+      } else {
+        templateHintBox.classList.add('hidden');
+      }
+
+      if (showReveal) {
+        revealAnswerBtn.classList.remove('hidden');
+      } else {
+        revealAnswerBtn.classList.add('hidden');
+      }
+    }
+
+    function shakeTerminal() {
+      terminalContainer.classList.remove('animate-shake', 'border-red-500');
+      void terminalContainer.offsetWidth; // trigger reflow
+      terminalContainer.classList.add('animate-shake', 'border-red-500');
+      setTimeout(() => {
+        terminalContainer.classList.remove('border-red-500');
+      }, 650);
+    }
+
+    // =========================================================================
+    // RENDER STEP UI
+    // =========================================================================
+    function renderStepDots() {
+      stepDots.innerHTML = steps.map((s, idx) => {
+        const isDone = state.completedSteps.has(idx) || state.completed;
+        const isActive = idx === state.currentStep && !state.completed;
+        const canClick = idx <= state.highestUnlockedStep || state.completed;
+        const base = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition ';
+        if (isActive) {
+          return `<button type="button" data-step-idx="${idx}" class="${base} bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 font-bold cursor-pointer"><span>●</span><span>Step ${s.id}</span></button>`;
+        } else if (isDone || canClick) {
+          return `<button type="button" data-step-idx="${idx}" class="${base} bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 cursor-pointer" title="Click to review Step ${s.id}"><span>✓</span><span>${s.id}</span></button>`;
+        } else {
+          return `<div class="${base} bg-slate-800/60 text-slate-500 border border-slate-800"><span>${s.id}</span></div>`;
+        }
+      }).join('');
+
+      stepDots.querySelectorAll('button[data-step-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetIdx = parseInt(btn.getAttribute('data-step-idx'), 10);
+          if (!isNaN(targetIdx) && targetIdx !== state.currentStep && !state.isTransitioning) {
+            state.currentStep = targetIdx;
+            renderCurrentStep();
+          }
+        });
+      });
+    }
+
+    function renderCurrentStep() {
+      const step = steps[state.currentStep];
+      state.failedAttempts = 0;
+      hideFeedback();
+
+      stepCounterBadge.textContent = `Step ${step.id} of ${steps.length}`;
+      const pct = state.completed
+        ? 100
+        : ((state.currentStep + 1) / steps.length) * 100;
+      progressBarFill.style.width = `${pct}%`;
+      renderStepDots();
+
+      const tagColors = {
+        amber: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
+        cyan: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25',
+        purple: 'bg-purple-500/10 text-purple-300 border-purple-500/25',
+        emerald: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+      };
+      lessonTag.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${tagColors[step.tagColor]}`;
+      lessonTag.textContent = step.tag;
+
+      lessonTitle.textContent = step.title;
+      lessonExplanation.innerHTML = step.explanation;
+      lessonExample.textContent = step.example;
+      lessonQuestion.innerHTML = step.question;
+
+      if (typeof step.onEnter === 'function') {
+        step.onEnter();
+      }
+
+      commandInput.disabled = false;
+      runCommandBtn.disabled = false;
+      commandInput.value = '';
+      commandInput.focus();
+    }
+
+    // =========================================================================
+    // FORM SUBMISSION & SMART VALIDATION
+    // =========================================================================
+    terminalForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (state.isTransitioning || state.completed) return;
+
+      const rawCmd = commandInput.value;
+      const normalizedCmd = rawCmd.trim().replace(/\s+/g, ' ');
+      if (!normalizedCmd) return;
+
+      const step = steps[state.currentStep];
+      const result = step.validate(normalizedCmd);
+
+      if (result.ok) {
+        state.isTransitioning = true;
+        state.completedSteps.add(state.currentStep);
+        commandInput.value = '';
+        commandInput.disabled = true;
+        runCommandBtn.disabled = true;
+
+        step.onSuccess(normalizedCmd);
+
+        if (state.currentStep < steps.length - 1) {
+          showFeedback('success', 'Correct! Advancing to the next step...');
+          transitionTimerId = setTimeout(() => {
+            transitionTimerId = null;
+            state.currentStep++;
+            if (state.currentStep > state.highestUnlockedStep) {
+              state.highestUnlockedStep = state.currentStep;
+            }
+            state.isTransitioning = false;
+            renderCurrentStep();
+          }, 1100);
+        } else {
+          // Final step completed!
+          state.completed = true;
+          state.highestUnlockedStep = steps.length - 1;
+          progressBarFill.style.width = '100%';
+          renderStepDots();
+          showFeedback('success', 'Awesome! You completed all 10 Git commands!');
+          modalTimerId = setTimeout(() => {
+            modalTimerId = null;
+            state.isTransitioning = false;
+            openCompletionModal();
+          }, 1400);
+        }
+      } else {
+        // Wrong answer — smart progressive feedback
+        state.failedAttempts++;
+        shakeTerminal();
+        appendTerminalOutput(normalizedCmd, `Error: ${result.msg}`, 'error');
+
+        if (state.failedAttempts === 1) {
+          showFeedback('error', `${result.msg} (Hint: ${step.gentleHint})`, false, false);
+        } else if (state.failedAttempts === 2) {
+          showFeedback('error', `${result.msg} — Here is the command structure:`, true, false);
+        } else {
+          showFeedback('error', `${result.msg} — Need a hand? You can reveal the exact answer below.`, true, true);
+        }
+      }
+    });
+
+    // Hint Button
+    hintBtn.addEventListener('click', () => {
+      if (state.completed) return;
+      const step = steps[state.currentStep];
+      showFeedback('hint', step.gentleHint, true, state.failedAttempts >= 2);
+      commandInput.focus();
+    });
+
+    // Reveal Answer Button
+    revealAnswerBtn.addEventListener('click', () => {
+      const step = steps[state.currentStep];
+      commandInput.value = step.exactAnswer;
+      commandInput.focus();
+      showFeedback('hint', 'Answer filled into the terminal — press Enter or click Run!', false, false);
+    });
+
+    // =========================================================================
+    // COMPLETE, RELIABLE RESET FUNCTION (USED BY BOTH HEADER & MODAL BUTTONS)
+    // =========================================================================
+    function clearActiveTimers() {
+      if (transitionTimerId !== null) {
+        clearTimeout(transitionTimerId);
+        transitionTimerId = null;
+      }
+      if (modalTimerId !== null) {
+        clearTimeout(modalTimerId);
+        modalTimerId = null;
+      }
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId !== null) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      confettiPieces = [];
+      const canvas = document.getElementById('confettiCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+    }
+
+    function resetCourse() {
+      // 1. Cancel any pending timeouts, close completion modal, and clear confetti
+      clearActiveTimers();
+      stopConfetti();
+      completionModal.classList.add('hidden');
+
+      // 2. Reset all state variables back to clean defaults
+      state.currentStep = 0;
+      state.highestUnlockedStep = 0;
+      state.completedSteps.clear();
+      state.failedAttempts = 0;
+      state.folderName = DEFAULT_STATE.folderName;
+      state.branchName = DEFAULT_STATE.branchName;
+      state.remoteUrl = DEFAULT_STATE.remoteUrl;
+      state.userCommitMessage = DEFAULT_STATE.userCommitMessage;
+      state.isTransitioning = false;
+      state.completed = false;
+
+      // 3. Hide feedback/hint boxes & reset copy button label
+      hideFeedback();
+      const copyBtn = document.getElementById('copyCheatSheetBtn');
+      if (copyBtn) copyBtn.textContent = 'Copy Cheat Sheet';
+
+      // 4. Reset 4-zone visual workspace back to initial empty state
+      setWorkspaceStatus('Waiting for command...');
+      document.getElementById('workingContent').innerHTML = '<span class="italic text-center">No project folder yet</span>';
+      document.getElementById('stagingContent').innerHTML = '<span class="italic text-center">Staging area is empty</span>';
+      document.getElementById('localContent').innerHTML = '<span class="italic text-center">Git not initialized</span>';
+      document.getElementById('remoteContent').innerHTML = '<span class="italic text-center">No remote linked</span>';
+
+      document.getElementById('gitInitBadge').classList.add('hidden');
+      document.getElementById('remoteLinkBadge').classList.add('hidden');
+      document.getElementById('remoteConnectionBar').classList.add('hidden');
+      document.getElementById('connLocalLabel').textContent = `Local (${DEFAULT_STATE.branchName})`;
+      document.getElementById('connRemoteLabel').textContent = `origin/${DEFAULT_STATE.branchName}`;
+      document.getElementById('diffPreviewPanel').classList.add('hidden');
+
+      // 5. Clear terminal history, reset prompt, and re-enable/focus input
+      updatePrompt('~$');
+      terminalContainer.classList.remove('animate-shake', 'border-red-500');
+      terminalHistory.innerHTML = '<div class="text-slate-400">Course restarted! Type your first command below to begin.</div>';
+      commandInput.disabled = false;
+      runCommandBtn.disabled = false;
+      commandInput.value = '';
+
+      // 6. Re-render Step 1, progress bar, and step indicator pills
+      renderCurrentStep();
+      commandInput.focus();
+    }
+
+    // Bind both Restart buttons to the exact same verified resetCourse() function
+    document.getElementById('restartTopBtn').addEventListener('click', resetCourse);
+    document.getElementById('restartModalBtn').addEventListener('click', resetCourse);
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      completionModal.classList.add('hidden');
+      stopConfetti();
+    });
+
+    // Copy Cheat Sheet using execCommand for iframe compatibility
+    document.getElementById('copyCheatSheetBtn').addEventListener('click', () => {
+      const cheatSheetText = [
+        'Git Command Quest — 10 Essential Git Commands',
+        '1. mkdir my-app',
+        '2. git init',
+        '3. git switch -c feature-ui',
+        '4. git add index.html',
+        '5. git commit -m "add homepage"',
+        '6. git remote add origin https://github.com/user/my-app.git',
+        '7. git push -u origin feature-ui',
+        '8. git pull origin feature-ui',
+        '9. git log --oneline',
+        '10. git diff index.html'
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = cheatSheetText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        const btn = document.getElementById('copyCheatSheetBtn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Cheat Sheet'; }, 2000);
+      } catch (err) {
+        console.error('Copy failed', err);
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // =========================================================================
+    // CANVAS CONFETTI ANIMATION
+    // =========================================================================
+    function startConfetti() {
+      stopConfetti(); // Ensure no duplicate animation loops exist
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#fbbf24', '#22d3ee', '#c084fc', '#34d399', '#f472b6'];
+      confettiPieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: Math.random() * 8 + 4,
+        h: Math.random() * 5 + 3,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 2.5 + 1.5,
+        vx: (Math.random() - 0.5) * 1.5,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 6
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiPieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += p.vrot;
+          if (p.y > canvas.height) {
+            p.y = -10;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function openCompletionModal() {
+      completionModal.classList.remove('hidden');
+      startConfetti();
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCurrentStep();
+    });
+  </script>
+</body>
+</html>
